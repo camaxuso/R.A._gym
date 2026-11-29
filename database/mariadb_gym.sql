@@ -1,85 +1,164 @@
-CREATE DATABASE IF NOT EXISTS gimnasio;
-USE gimnasio;
+Create database gym;
+use gym;
 
-CREATE TABLE usergym (
-  id_user INT UNIQUE PRIMARY KEY AUTO_INCREMENT,
-  name VARCHAR(50) NOT NULL,
-  LastnameP VARCHAR(50) NOT NULL,
-  LastnameM VARCHAR(50),
-  phonenum VARCHAR(15),
-  email VARCHAR(100) UNIQUE,
-  role_gym ENUM('client','employee'),
-  location ENUM('OTAY','FUNDADORES','PLAYAS') NOT NULL  
+show databases;
+show engines;
+show tables;
+
+select * from usergym;
+
+create table usergym (
+  id_user  int unique primary key auto_increment,
+  name      varchar(50) not null,
+  LastnameP  varchar(50) not null,
+  LastnameM  varchar(50),
+  phonenum   varchar(15),
+  email      varchar(100) unique,
+  role_gym enum('client','employee'),
+  location    enum('OTAY','FUNDADORES','PLAYAS') not null  
+);
+DROP TABLE IF EXISTS usergym;
+
+create table cardinfo (
+id_card int unique primary key,
+cardnum bigint unique not null,
+Expiry_date Date not null,
+CVV int(3) not null
+);
+DROP TABLE IF EXISTS cardinfo;
+
+create table user_card (
+id_user int,
+id_card int,  
+foreign key(id_user) references usergym(id_user),
+foreign key(id_card) references cardinfo(id_card)
 );
 
-CREATE TABLE cardinfo (
-  id_card INT UNIQUE PRIMARY KEY,
-  cardnum BIGINT UNIQUE NOT NULL,
-  Expiry_date DATE NOT NULL,
-  CVV INT(3) NOT NULL
+create table photo(
+id_photo int unique primary key auto_increment,
+photo blob not null
 );
 
-CREATE TABLE user_card (
-  id_user INT,
-  id_card INT,  
-  FOREIGN KEY (id_user) REFERENCES usergym(id_user),
-  FOREIGN KEY (id_card) REFERENCES cardinfo(id_card)
+create table user_photo(
+id_user int,
+id_photo int,
+foreign key(id_user) references usergym(id_user),
+foreign key(id_photo) references photo(id_photo)
 );
 
-CREATE TABLE Payment (
-  id_payment INT UNIQUE PRIMARY KEY AUTO_INCREMENT,
-  id_user INT,
-  id_card INT,
-  sum DECIMAL(10,2) NOT NULL,
-  reason VARCHAR(100),
-  date DATETIME NOT NULL,
-  payment_method ENUM('Cash','Debit','Credit'),
-  FOREIGN KEY (id_user) REFERENCES usergym(id_user),
-  FOREIGN KEY (id_card) REFERENCES cardinfo(id_card)
+create table Payment(
+id_payment int unique primary key auto_increment,
+id_user int,
+id_card int,
+sum decimal(10,2) not null,
+reason varchar(100),
+date datetime not null,
+payment_method enum('Cash','Debit','Credit'),
+foreign key(id_user) references usergym(id_user),
+foreign key(id_card) references cardinfo(id_card)
 );
 
-CREATE TABLE Membership (
-  id_membership INT UNIQUE PRIMARY KEY AUTO_INCREMENT,
-  membership VARCHAR(10) NOT NULL
+create table Membership(
+id_membership int unique primary key auto_increment,
+membership varchar(10) not null
 );
 
-CREATE TABLE user_Membership (
-  id_user INT,
-  id_membership INT,
-  date_of_enrollment DATETIME,
-  FOREIGN KEY (id_user) REFERENCES usergym(id_user),
-  FOREIGN KEY (id_membership) REFERENCES Membership(id_membership)
+create table user_Membership(
+id_user int,
+id_membership int,
+date_of_enrollment datetime,
+foreign key(id_user) references usergym(id_user),
+foreign key(id_membership) references Membership(id_membership)
 );
 
-CREATE TABLE state (
-  id_state INT UNIQUE PRIMARY KEY AUTO_INCREMENT,
-  state VARCHAR(10)
+create table state(
+id_state int unique primary key auto_increment,
+state varchar(10)
 );
 
-CREATE TABLE user_state (
-  id_user INT,
-  id_state INT,
-  FOREIGN KEY (id_user) REFERENCES usergym(id_user),
-  FOREIGN KEY (id_state) REFERENCES state(id_state)
+create table user_state (
+id_user int,
+id_state int,
+foreign key(id_user) references usergym(id_user),
+foreign key(id_state) references state(id_state)
 );
 
-CREATE TABLE Equipment_model (
-  id_model INT UNIQUE PRIMARY KEY AUTO_INCREMENT,
-  name VARCHAR(100) NOT NULL
+create table reports(
+id_report int unique primary key auto_increment,
+id_user int,
+reason varchar(100),
+sentence enum('Banned','Sanction') not null,
+time datetime not null,
+timeSanctioned varchar(20),
+foreign key(id_user) references usergym(id_user)
 );
 
-CREATE TABLE Equipment_state (
-  id_Equipmentstate INT UNIQUE PRIMARY KEY AUTO_INCREMENT,
-  state ENUM('in use','broken','in repair') NOT NULL,
-  reason VARCHAR(100),
-  state_date DATETIME NOT NULL
+create table Equipment_model(
+id_model int unique primary key auto_increment,
+name varchar(100) not null
 );
 
-CREATE TABLE equipment (
-  id_equipment INT UNIQUE PRIMARY KEY AUTO_INCREMENT,
-  id_model INT,
-  id_Equipmentstate INT,
-  location ENUM('Playas','Otay','Fundadores'),
-  FOREIGN KEY (id_model) REFERENCES Equipment_model(id_model),
-  FOREIGN KEY (id_Equipmentstate) REFERENCES Equipment_state(id_Equipmentstate)
+create table Equipment_state(
+id_Equipmentstate int unique primary key auto_increment,
+state enum('in use','broken','in repair') not null,
+reason varchar(100),
+state_date datetime not null
 );
+
+create table equipment(
+id_equipment int unique primary key auto_increment,
+id_model int,
+id_Equipmentstate int,
+location enum ('Playas','Otay','Fundadores'),
+foreign key(id_model) references Equipment_model(id_model),
+foreign key(id_Equipmentstate) references Equipment_state(id_Equipmentstate)
+);
+
+create table Equipment_repair_assigment(
+id_repair_assignment int unique primary key auto_increment,
+id_equipment int,
+id_user int,
+description varchar(100),
+date_start datetime,
+date_end datetime,
+foreign key(id_equipment) references equipment(id_equipment),
+foreign key(id_user) references usergym(id_user)
+);
+
+CREATE TABLE bitacora_auditoria (
+  id_auditoria BIGINT AUTO_INCREMENT PRIMARY KEY,
+  tabla_afectada VARCHAR(60) NOT NULL,
+  id_registro INT NOT NULL,
+  accion ENUM('INSERT', 'UPDATE', 'DELETE') NOT NULL,
+  valor_anterior TEXT NULL,
+  valor_nuevo TEXT NULL,
+  usuario_bd VARCHAR(128) NOT NULL,
+  instante TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
+) ENGINE=InnoDB;
+
+-- Ejemplo de Trigger conectado a la tabla Payment (Audita cambios de monto o método de pago)
+DELIMITER //
+CREATE TRIGGER trg_audit_payment_update
+AFTER UPDATE ON Payment
+FOR EACH ROW
+BEGIN
+  INSERT INTO bitacora_auditoria (
+    tabla_afectada, 
+    id_registro, 
+    accion, 
+    valor_anterior, 
+    valor_nuevo, 
+    usuario_bd
+  )
+  VALUES (
+    'Payment',
+    OLD.id_payment,
+    'UPDATE',
+    CONCAT('Monto: ', OLD.sum, ' | Método: ', OLD.payment_method),
+    CONCAT('Monto: ', NEW.sum, ' | Método: ', NEW.payment_method),
+    USER()
+  );
+END //
+DELIMITER ;
+
+show tables;
