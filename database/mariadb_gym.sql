@@ -14,9 +14,11 @@ create table usergym (
   LastnameM  varchar(50),
   phonenum   varchar(15),
   email      varchar(100) unique,
-  role_gym enum('client','employee'),
+  password varchar (255),
+  role_gym enum('client','employee','admin'),
   location    enum('OTAY','FUNDADORES','PLAYAS') not null  
 );
+
 DROP TABLE IF EXISTS usergym;
 
 create table cardinfo (
@@ -135,6 +137,15 @@ CREATE TABLE bitacora_auditoria (
   usuario_bd VARCHAR(128) NOT NULL,
   instante TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
 ) ENGINE=InnoDB;
+
+CREATE TABLE users_tokens (
+    TokenId INT AUTO_INCREMENT PRIMARY KEY,
+    UserId INT NOT NULL,
+    TokenHash VARCHAR(64) NOT NULL UNIQUE,
+    TokenExpiration DATETIME NOT NULL,
+    TokenCreatedAt DATETIME NOT NULL,
+    FOREIGN KEY (UserId) REFERENCES usergym(id_user) ON DELETE CASCADE
+);
 
 -- Ejemplo de Trigger conectado a la tabla Payment (Audita cambios de monto o método de pago)
 DELIMITER //
